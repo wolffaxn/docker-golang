@@ -1,14 +1,61 @@
-# set update schecdule for docker
+# Dependabot update configuration
 
 version: 2
 updates:
-  # enable version updates for docker
+  # Docker base image updates for trixie-slim
   - package-ecosystem: "docker"
-    # look for a `Dockerfile`the root directory
-    directory: "/"
-    # check for updates every weekday
+    directory: "/1.27/trixie-slim"
     schedule:
-      interval: "daily"
-      time: "06:00"
+      interval: "weekly"
+    cooldown:
+      default-days: 7
     assignees:
       - "wolffaxn"
+    commit-message:
+      prefix: "chore(docker)"
+
+  # Docker base image updates for trixie-slim-musl
+  - package-ecosystem: "docker"
+    directory: "/1.27/trixie-slim-musl"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    assignees:
+      - "wolffaxn"
+    commit-message:
+      prefix: "chore(docker)"
+
+  # Go module updates for the example module
+  - package-ecosystem: "gomod"
+    directory: "/example"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    assignees:
+      - "wolffaxn"
+    commit-message:
+      prefix: "chore(deps)"
+
+  # GitHub Actions updates
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    assignees:
+      - "wolffaxn"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    commit-message:
+      prefix: "chore(ci)"
+    labels:
+      - "dependencies"
