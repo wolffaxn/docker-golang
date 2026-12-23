@@ -1,7 +1,5 @@
 FROM debian:trixie-slim AS base
 
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-
 ENV DEBIAN_FRONTEND=noninteractive
 # hadolint ignore=DL3008
 RUN set -eux; \
@@ -18,6 +16,8 @@ RUN set -eux; \
   rm -rf /var/lib/apt/lists/*
 
 FROM base AS builder
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG TARGETARCH=amd64
 ARG GO_VERSION=1.27.5
