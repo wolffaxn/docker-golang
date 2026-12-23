@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-dockerfiles:
+    name: Lint Dockerfiles
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run hadolint
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          recursive: true
+          failure-threshold: warning
+
+  test-example:
+    name: Test example Go module
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: example/go.mod
+          cache-dependency-path: example/go.sum
+
+      - name: Run go vet and go test
+        working-directory: example
+        run: |
+          go vet ./...
+          go test -v ./...
+
+  build-and-smoke-test:
+    name: Build and test (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        variant:
+          - trixie-slim
+          - trixie-slim-musl
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build Docker image
+        env:
+          DOCKER_BUILDKIT: "1"
+          VARIANT: ${{ matrix.variant }}
+        run: make "build-${VARIANT}"
+
+      - name: Smoke-test Docker image
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          image="wolffaxn/golang:${version}-${VARIANT}"
+
+          docker run --rm "${image}" go version
+          if [ "${VARIANT}" = "trixie-slim-musl" ]; then
+            docker run --rm "${image}" musl-gcc --version
+          fi
+          docker run --rm -v "${PWD}/example:/example" -w /example "${image}" go run main.go
+          docker run --rm -v "${PWD}/example:/example" -w /example "${image}" go test -v ./...
