@@ -45,7 +45,8 @@ RUN set -eux; \
       *) echo "Unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
   fi; \
-  curl -fsSLo /tmp/go.tar.gz "https://go.dev/dl/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz"; \
+  curl -fsSL --connect-timeout 15 --retry 3 --retry-delay 5 --retry-all-errors \
+    -o /tmp/go.tar.gz "https://go.dev/dl/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz"; \
   echo "${sha256}  /tmp/go.tar.gz" | sha256sum -c -; \
   tar -xzf /tmp/go.tar.gz -C /usr/local; \
   rm -rf /tmp/*; \

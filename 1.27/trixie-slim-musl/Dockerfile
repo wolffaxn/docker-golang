@@ -48,16 +48,20 @@ RUN set -eux; \
       *) echo "Unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
   fi; \
-  curl -fsSLo /tmp/go.tar.gz "https://go.dev/dl/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz"; \
+  curl -fsSL --connect-timeout 15 --retry 3 --retry-delay 5 --retry-all-errors \
+    -o /tmp/go.tar.gz "https://go.dev/dl/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz"; \
   echo "${sha256}  /tmp/go.tar.gz" | sha256sum -c -; \
   tar -xzf /tmp/go.tar.gz -C /usr/local; \
   rm -rf /tmp/*; \
   mkdir -p "$GOPATH/bin" "$GOPATH/pkg" "$GOPATH/src"; \
   chmod 1777 "$GOPATH" "$GOPATH/bin" "$GOPATH/pkg" "$GOPATH/src"; \
   # musl
-  curl -fsSLo /tmp/musl.tar.gz "https://musl.libc.org/releases/musl-${MUSL_VERSION}.tar.gz"; \
-  curl -fsSLo /tmp/musl.tar.gz.asc "https://musl.libc.org/releases/musl-${MUSL_VERSION}.tar.gz.asc"; \
-  curl -fsSLo /tmp/KEYS "https://musl.libc.org/musl.pub"; \
+  curl -fsSL --connect-timeout 15 --retry 3 --retry-delay 5 --retry-all-errors \
+    -o /tmp/musl.tar.gz "https://musl.libc.org/releases/musl-${MUSL_VERSION}.tar.gz"; \
+  curl -fsSL --connect-timeout 15 --retry 3 --retry-delay 5 --retry-all-errors \
+    -o /tmp/musl.tar.gz.asc "https://musl.libc.org/releases/musl-${MUSL_VERSION}.tar.gz.asc"; \
+  curl -fsSL --connect-timeout 15 --retry 3 --retry-delay 5 --retry-all-errors \
+    -o /tmp/KEYS "https://musl.libc.org/musl.pub"; \
   GNUPGHOME="$(mktemp -d)"; \
   export GNUPGHOME; \
   gpg --batch --import /tmp/KEYS; \
